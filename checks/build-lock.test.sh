@@ -4,8 +4,8 @@
 #
 # build.lock, the pin the build pipeline builds this repository in (#4; looper#71): one `build_image:` line, the
 # tacplus build image by digest, as looper-build's plan reads it (a tag alone, or no pin, is a fail verdict there).
-# Its tag is a release's patch (build:X.Y.Z) or a tacplus line's dated build (build:<YYYYMMDD>-<commit>, tacplus#966),
-# which the nightly relock pins (#6; looper#226), never a floating one (build:X.Y, latest).
+# Its tag is a release's patch (build:X.Y.Z) or a dated build of tacplus main or a line (build:<YYYYMMDD>-<commit>,
+# tacplus#966; main's since #18), which the nightly relock pins (#6; looper#226), never a floating one (build:X.Y, latest).
 # Run: checks/build-lock.test.sh (BUILD_LOCK=<file> checks another lock: checks/build-lock-cases.test.sh)
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

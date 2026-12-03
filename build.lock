@@ -1,7 +1,9 @@
-# The build image of tacplus-dev/onscreen, by digest (#4; looper#71, looper#73): a tacplus build 2.6 image (a patch or a
-# dated line build, which the nightly relock moves it to: looper#226), the image tacplus's CI runs in (build:latest),
-# in which this repository's gates (gates.yaml: the planning files and this pin, bash and git, no Docker) run.
+# The build image of tacplus-dev/onscreen, by digest (#4; looper#71, looper#73): a tacplus main build (its dated tag,
+# build:<YYYYMMDD>-<commit>, never the floating build:latest), which the nightly relock moves it to (looper#226; #18:
+# everything follows tacplus main until the external release, roadmap decisions/release-cycle-2026-12-01.md, rule 5),
+# the image tacplus's CI runs in, in which this repository's gates (gates.yaml: the planning files and this pin, bash
+# and git, no Docker) run.
 # Nothing is built here yet, so it is no tacplus project and has no tacplus.lock; the build pipeline reads this pin
 # the way it reads one. When the backend becomes a tacplus project (#1), its tacplus.lock replaces this file.
 # A new digest is a change like any other: it lands on the full gates.
-build_image: ghcr.io/tacplus-dev/tacplus/build:20261130-d295f75@sha256:f83126b0713f2f3444ca6dd6bb01f648242735bc578d95bc38211f5b9bff0d6c
+build_image: ghcr.io/tacplus-dev/tacplus/build:20261202-473c250@sha256:fe0f995f2d30244230cdf92e90efd40bd941a470a7af9c8a91e776e0c2762823
