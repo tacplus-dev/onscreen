@@ -1,0 +1,123 @@
+[
+  {
+    "number": 950,
+    "title": "fleet build: a fleet that builds its own images locks a release by its tag's commit (images: source), so seatrials can deploy services with no published image",
+    "state": "open",
+    "html_url": "https://github.com/tacplus-dev/tacplus/issues/950",
+    "created_at": "2026-11-22T18:31:10Z",
+    "updated_at": "2026-11-26T19:14:43Z",
+    "closed_at": null,
+    "body": "**Why now:** seatrials' first deploy (tacplus-dev/fleet-seatrials#1) is the top goal. Jody decided on 2026-11-22 that a service whose release image isn't published yet is **built by the fleet from its release tag** (tacplus-dev/roadmap `decisions/ci-on-gitlab-2026-10-27.md`, 2026-11-22 addendum). fleet-seatrials#1's looper found that 2.6.13's `tacplus fleet build` can't do this: `pkg/fleet/fleet.go`'s loop over `m.Services` calls `releaseImage(spec.Repo, tag)` before it resolves the implementation, and fails with `ghcr.io/tacplus-dev/<svc>:<v> is not published` for gateway v0.2.0, eventbus v0.1.2, stratum v0.1.0, oauth v0.1.3, redo v0.1.5 and kmaker v0.1.3. `ServiceSpec` has no way to skip it.\n\n## Change\n\nA fleet-level `images: source` in `fleet.yaml`, the default staying as today. With it, `tacplus fleet build` locks each service's release **by its tag's commit**, without requiring or recording a published image digest. That's all `images/build.sh` (fleet-seatrials) reads: it builds every service from source at its locked commit. Everything else is unchanged: version resolution (latest tag of the declared line), floors, the dependency closure, and the proto merge.\n\n- Tests: with `images: source`, a release with no published image locks at its tag's commit, and the lock says it is source-built. Without it, behaviour is unchanged (the `is not published` error stays). Docs: `docs/USER.md`, the fleet section.\n- **This land carries its own ROADMAP.md line** (Next): \"A fleet that builds its own images locks releases by tag commit (`images: source`) (#N). Jody, 2026-11-22 (tacplus-dev/roadmap `decisions/ci-on-gitlab-2026-10-27.md`, 2026-11-22 addendum).\" Jody's decision is quoted here, which is the evidence the manager needs.\n- **Then a 2.6 patch.** Backport to `release/2.6` (a PR, as the release/2.6 backports are), so the next v2.6.x tag carries it. fleet-seatrials pins that tag.\n\nPriority: highest. It is the only code change between seatrials and its first deploy.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+    "labels": [
+      {
+        "name": "approved"
+      },
+      {
+        "name": "feature"
+      },
+      {
+        "name": "priority:high"
+      },
+      {
+        "name": "looper:landing"
+      }
+    ],
+    "user": {
+      "login": "jodydadescott",
+      "type": "User"
+    },
+    "author_association": "MEMBER",
+    "pull_request": null
+  },
+  {
+    "number": 830,
+    "title": "images.yml: the amd64 build image fails under rootless BuildKit (newuidmap: Operation not permitted), so no build image with tacplus-image-build is published",
+    "state": "open",
+    "html_url": "https://github.com/tacplus-dev/tacplus/issues/830",
+    "created_at": "2026-11-16T19:45:37Z",
+    "updated_at": "2026-11-27T05:55:02Z",
+    "closed_at": null,
+    "body": "**Hub, 2026-11-16 19:47Z** (from tacplus-dev/looper#172's run). Since #315 merged, no main run of images.yml has published a build image: the push runs skip it (images-plan.sh diffs only HEAD~1, fix b8bae0de queued under #315), and the one run that built, the 13:49Z schedule https://github.com/tacplus-dev/tacplus/actions/runs/43879522285, failed `build (amd64)` with rootless BuildKit's `newuidmap: Operation not permitted`, so the manifest was skipped.\n\nThe looper's build pipeline cannot pin a builder image (`BUILD_BUILDER_IMAGE`, looper#172), so every release publish still needs host Docker on a VM, which blocks deleting the runner VMs (tacplus-dev/cloud#11).\n\n**Fix the root cause** of the amd64 failure (the runner's user-namespace setup for rootless BuildKit on GitHub's amd64 runners, e.g. the subuid/subgid ranges or `--oci-worker-no-process-sandbox`, whichever the evidence supports), with a test in the workflow's own checks. **Done when:** an images.yml run on main publishes the build manifest (both arches) carrying `tacplus-image-build`, and its digest is named here for looper#172.\n\nBlocked-by: #829\n\nBlocked-by: #998",
+    "labels": [
+      {
+        "name": "bug"
+      },
+      {
+        "name": "approved"
+      },
+      {
+        "name": "priority:high"
+      }
+    ],
+    "user": {
+      "login": "jodydadescott",
+      "type": "User"
+    },
+    "author_association": "MEMBER",
+    "pull_request": null
+  },
+  {
+    "number": 1033,
+    "title": "Pinned images behind their lines: relock (build.lock: ghcr.io/tacplus-dev/tacplus/build:20261128-7319ce5 → ghcr.io/tacplus-dev/tacplus/build:20261128-336b3fa)",
+    "state": "closed",
+    "html_url": "https://github.com/tacplus-dev/tacplus/issues/1033",
+    "created_at": "2026-11-29T09:40:23Z",
+    "updated_at": "2026-11-29T11:29:13Z",
+    "closed_at": "2026-11-29T11:28:20Z",
+    "body": "<!-- looper-relock -->\nThe nightly scan of 2026-11-29 (main at `182cf29`) found pinned images behind their lines and tags (tacplus-dev/looper#212, #226), and CI tools with advisories:\n\n- build.lock: ghcr.io/tacplus-dev/tacplus/build:20261128-7319ce5@sha256:a8343d291153d0faa20e83e22a765704dc7caa03d1569919e9d44a163ad88239 → ghcr.io/tacplus-dev/tacplus/build:20261128-336b3fa@sha256:a198ca1cb062385706eeb6abf066e1be843aecd02c9ef6f6edcdad60eb0d9c7f (the 2.6 line's newest build)\n\n\nEvery gate, compiler and security check of this repository runs in its pinned build image: a pin behind its line's\nnewest build keeps them on an image whose fixes the line has released, a FROM behind its tag ships a base\nwithout its fixes, and a release's FROM at a floating tag ships whatever that tag names the day it is built\n(tacplus-dev/looper#234). A CI tool's advisory is fixed by its pin, else accepted for 14 days for that binary\n(tacplus-dev/roadmap decisions/security-gates-ship-only-2026-11-23.md).\n\n## Fix\nThe nightly maintenance: these moves and fixes, in one commit. The looper queues it on this issue's branch for the\nmanager's merge train, which lands it on the gates its diff calls for (the full gates, for a pin), and its verdict is\na comment here. If it comes back (red: the new image's tools, a repository test of its pins, say), fix what it says\nand land again; if it could not be queued, make these moves yourself (`tacplus pin` writes tacplus.lock's), verify\nand land them. A move under `.github/workflows/` needs `looper:workflows` on this issue (set by someone with write\naccess) for the looper's token to push it.\n\n## Acceptance criteria\n- main pins each image above at its new digest (or a newer one), and each CI tool advisory above is fixed or\n  accepted for that binary, its gates green on it.",
+    "labels": [
+      {
+        "name": "bug"
+      },
+      {
+        "name": "approved"
+      }
+    ],
+    "user": {
+      "login": "tacplus-looper[bot]",
+      "type": "Bot"
+    },
+    "author_association": "NONE",
+    "pull_request": null
+  },
+  {
+    "number": 997,
+    "title": "[release/2.6] Rust enum tests: from_str_invalid asserts a name FromStr refuses (#830)",
+    "state": "open",
+    "html_url": "https://github.com/tacplus-dev/tacplus/pull/997",
+    "created_at": "2026-11-26T21:59:47Z",
+    "updated_at": "2026-11-28T18:00:51Z",
+    "closed_at": null,
+    "body": "Backport of #830's generator fix (ec231784 on main, queued) to release/2.6.\n\nThe generated Rust enum test `test_<enum>_from_str_invalid` asserted `from_str(\"invalid\")` is an error. An enum with a value named `*_INVALID` accepts `\"invalid\"` (Go's friendly name), so the generated test fails: `sys.RpcOutcome`'s `RPC_OUTCOME_INVALID` failed images.yml's pipeline smoke in `build (amd64)` of runs 45863775685 and 45885632669 on main, and any service enum with a `FOO_INVALID` value fails the same way on this line.\n\n- `pkg/internal/rust/types/enums.go`: `unacceptedEnumName` picks `\"invalid\"`, suffixed with `-x` until FromStr accepts none of it; the template asserts on it.\n- New test `TestRustEnumFromStrInvalidTestUsesAnUnacceptedName`: it fails on release/2.6 as the branch is now and passes with this change (`go test ./pkg/internal/rust/types/`).\n\n**Once this merges, cut the patch tag `v2.6.15` on release/2.6** (or the next free patch).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+    "labels": [],
+    "user": {
+      "login": "tacplus-looper[bot]",
+      "type": "Bot"
+    },
+    "author_association": "NONE",
+    "pull_request": {
+      "html_url": "https://github.com/tacplus-dev/tacplus/pull/997",
+      "merged_at": null
+    }
+  },
+  {
+    "number": 1034,
+    "title": "[release/2.7] Relock: the build image to the line's newest build (#1033)",
+    "state": "open",
+    "html_url": "https://github.com/tacplus-dev/tacplus/pull/1034",
+    "created_at": "2026-11-29T11:28:03Z",
+    "updated_at": "2026-11-29T11:28:03Z",
+    "closed_at": null,
+    "body": "Backport of 5b667660 (#1033) to release/2.7, cherry-picked (`-x`); the conflict in `build.lock` is resolved to main's pin.\n\n`build.lock`: `build:20261126-57a6521@sha256:cd01058d…` → `build:20261128-336b3fa@sha256:a198ca1c…`, the 2.6 line's newest build, the digest main pins since 5b667660 (landed on the full gates, green). release/2.7's gates and compiler checks should run in the same newest build image as main's.\n\nThis supersedes #1018 (#1017's backport, which moves release/2.7 to `20261128-7319ce5`, already behind): merging this one is enough, and #1018 can be closed.\n\n`go test ./scripts/ -run BuildLock` passes on this branch.\n\n**Patch tag:** once this merges, cut **`v2.7.1`** on release/2.7 (#1018, #1016 and #998 name the same tag).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+    "labels": [],
+    "user": {
+      "login": "tacplus-looper[bot]",
+      "type": "Bot"
+    },
+    "author_association": "NONE",
+    "pull_request": {
+      "html_url": "https://github.com/tacplus-dev/tacplus/pull/1034",
+      "merged_at": null
+    }
+  }
+]

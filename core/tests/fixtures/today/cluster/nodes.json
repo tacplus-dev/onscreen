@@ -1,0 +1,19 @@
+{
+ "kind": "NodeList",
+ "apiVersion": "v1",
+ "items": [
+  {
+   "metadata": {"name": "gke-dev-control-6b1f0c2e-k2xq", "labels": {"cloud.google.com/gke-nodepool": "control"}},
+   "status": {"conditions": [
+    {"type": "MemoryPressure", "status": "False", "reason": "KubeletHasSufficientMemory"},
+    {"type": "Ready", "status": "True", "reason": "KubeletReady", "message": "kubelet is posting ready status"}
+   ]}
+  },
+  {
+   "metadata": {"name": "gke-dev-build-91c4d7a0-p8mz", "labels": {"cloud.google.com/gke-nodepool": "build"}},
+   "status": {"conditions": [
+    {"type": "Ready", "status": "True", "reason": "KubeletReady", "message": "kubelet is posting ready status"}
+   ]}
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+[
+  {
+    "number": 310,
+    "title": "looper-vm: fetch crates through LOOPER_CRATES_MIRROR, the crates.io proxy, falling back to crates.io (cloud#136)",
+    "state": "open",
+    "html_url": "https://github.com/tacplus-dev/looper/issues/310",
+    "created_at": "2026-11-30T19:20:15Z",
+    "updated_at": "2026-11-30T19:40:08Z",
+    "closed_at": null,
+    "body": "Parent: tacplus-dev/cloud#136\n\ncloud#136 adds a crates.io caching proxy in `tacplus-ci`: a Cloud Run service (nginx, scaling to zero, its crates kept in a bucket) that is a Cargo sparse registry, reached from the project's network over Private Google Access, so off the NAT (Artifact Registry has no Cargo format, so crates were the one thing #134's caches could not take). Cloud's `files/looper-vm.sh` gives the looper container `LOOPER_CRATES_MIRROR`, Cargo's registry URL for it, `sparse+https://crates-<project number>.us-central1.run.app/index/` (from the VM's metadata `looper-crates-mirror`; only a `sparse+https://…run.app/index/` URL is passed). Using it in the builds is this half.\n\n**What to change here**\n\n- When `LOOPER_CRATES_MIRROR` is set, every build `looper-vm` runs (build, check, land) replaces crates-io with it, once, where the build gets its configuration, never per repository. Cargo reads `[source]` from a config file or `--config` only, **not from environment variables** (checked with cargo 1.100: `CARGO_SOURCE_CRATES_IO_REPLACE_WITH` is ignored). So e.g. a `config.toml` the looper writes and mounts into the build container (its `CARGO_HOME`'s, or a `.cargo/config.toml` above the checkout):\n  ```toml\n  [source.crates-io]\n  replace-with = \"tacplus-crates\"\n  [source.tacplus-crates]\n  registry = \"sparse+https://…run.app/index/\"\n  ```\n  Cargo.lock is unchanged by a replacement (it still names crates-io), so a build with and one without it agree.\n- **A build must not fail because the proxy is down** (cloud#136's constraint): before a build, probe `${LOOPER_CRATES_MIRROR#sparse+}config.json` (HTTPS GET, ~10 s timeout: a cold start of Cloud Run takes a few seconds); on a 200, write the replacement; on anything else, write none, log one line (`crates.io proxy … unreachable: crates from crates.io`), and the build fetches from crates.io as today. Unset: nothing changes. With the proxy down and the replacement written, Cargo fails the build after its retries, which is what the probe avoids.\n- Tests (stub curl or a stub server): set and answering, the build's Cargo config names the proxy; set and not answering, none, and the line logged; unset, nothing.\n- The proxy logs each request with `upstream=-` for a crate served from its bucket and `upstream=<addr>` for one fetched from static.crates.io (Cloud Logging, the service `crates` in `tacplus-ci`).\n\n**Why:** Jody, 2026-11-30: \"We use Google's native stuff for everything except for Rust. And for Rust, we just run our own.\" Cloud NAT data processing was 40% of the bill (cloud#134); every crate a looper VM's Rust build fetched crossed it.\n\n**Done when:** a looper VM's Rust build fetches every crate through the proxy (its log, or the proxy's, shows it), and falls back to crates.io with the proxy unreachable, tested.\n",
+    "labels": [
+      {
+        "name": "approved"
+      },
+      {
+        "name": "needs-decision"
+      },
+      {
+        "name": "feature"
+      }
+    ],
+    "user": {
+      "login": "tacplus-looper[bot]",
+      "type": "Bot"
+    },
+    "author_association": "CONTRIBUTOR",
+    "pull_request": null
+  }
+]

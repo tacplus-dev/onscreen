@@ -1,0 +1,15 @@
+[
+ {
+  "id": 17750401002,
+  "name": "gates",
+  "stage": "build",
+  "status": "running",
+  "created_at": "2026-11-30T19:35:41.000Z",
+  "started_at": "2026-11-30T19:35:44.000Z",
+  "finished_at": null,
+  "pipeline": {"id": 2186331555},
+  "tag_list": ["build"],
+  "runner": {"id": 51000002, "description": "build"},
+  "web_url": "https://gitlab.com/tacplus-dev/build/-/jobs/17750401002"
+ }
+]

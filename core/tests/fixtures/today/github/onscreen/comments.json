@@ -1,0 +1,86 @@
+[
+  {
+    "id": 6641506620,
+    "html_url": "https://github.com/tacplus-dev/onscreen/issues/1#issuecomment-6641506620",
+    "issue_url": "https://api.github.com/repos/tacplus-dev/onscreen/issues/1",
+    "created_at": "2026-11-04T20:37:17Z",
+    "body": "The looper of onscreen starts this issue with its limit 4h capped at 4h by this job (https://gitlab.com/tacplus-dev/looper/-/jobs/17750344505), which ends sooner: the run stops by itself before then, its work checkpointed, and the next run resumes it.",
+    "user": {
+      "login": "jodydadescott",
+      "type": "User"
+    },
+    "author_association": "MEMBER"
+  },
+  {
+    "id": 6641511668,
+    "html_url": "https://github.com/tacplus-dev/onscreen/issues/1#issuecomment-6641511668",
+    "issue_url": "https://api.github.com/repos/tacplus-dev/onscreen/issues/1",
+    "created_at": "2026-11-04T20:37:31Z",
+    "body": "Looper: this run did not start the work and pushed nothing. The issue and ROADMAP.md both say it is held (Jody, 2026-11-04): no work starts until tacplus-dev is completely on seabeam.net, and the tracker for that, tacplus-dev/cloud#15, is still open. Once it closes, the next run starts the backend. Jody's Developer ID secrets are needed only for the Mac app (#2), not for this backend.\n\nBlocked-by: tacplus-dev/cloud#15",
+    "user": {
+      "login": "jodydadescott",
+      "type": "User"
+    },
+    "author_association": "MEMBER"
+  },
+  {
+    "id": 6641514283,
+    "html_url": "https://github.com/tacplus-dev/onscreen/issues/1#issuecomment-6641514283",
+    "issue_url": "https://api.github.com/repos/tacplus-dev/onscreen/issues/1",
+    "created_at": "2026-11-04T20:37:39Z",
+    "body": "Nothing was pushed: the run found this issue waits on another, so this issue is now `Blocked-by: tacplus-dev/cloud#15` and stays approved: it is worked again once that issue is closed. Run record: job https://gitlab.com/tacplus-dev/looper/-/jobs/17750344505, artifact `looper-runs/20261104T203713Z-issue-1/claude.log` (https://gitlab.com/tacplus-dev/looper/-/jobs/17750344505/artifacts/browse/looper-runs/20261104T203713Z-issue-1/).",
+    "user": {
+      "login": "jodydadescott",
+      "type": "User"
+    },
+    "author_association": "MEMBER"
+  },
+  {
+    "id": 7289515615,
+    "html_url": "https://github.com/tacplus-dev/onscreen/issues/1#issuecomment-7289515615",
+    "issue_url": "https://api.github.com/repos/tacplus-dev/onscreen/issues/1",
+    "created_at": "2026-11-30T19:30:48Z",
+    "body": "The looper of onscreen starts this issue on `claude-opus-5-5`, the default model.",
+    "user": {
+      "login": "tacplus-looper[bot]",
+      "type": "Bot"
+    },
+    "author_association": "NONE"
+  },
+  {
+    "id": 7289561208,
+    "html_url": "https://github.com/tacplus-dev/onscreen/issues/1#issuecomment-7289561208",
+    "issue_url": "https://api.github.com/repos/tacplus-dev/onscreen/issues/1",
+    "created_at": "2026-11-30T19:32:30Z",
+    "body": "The looper VM of onscreen stopped this run: the VM is stopping (SIGTERM: a spot reclaim, or its shutdown). Its work in progress is checkpointed on [`looper/onscreen-1`](https://github.com/tacplus-dev/onscreen/tree/looper/onscreen-1), and the issue stays `looper:in-progress`: the next looper VM of onscreen resumes it from there (looper#238). Run record: `/var/lib/looper-cache/work/onscreen/runs/20261130T193042Z-issue-1/claude.log` on looper-vm-tacplus-dev-jkv3.",
+    "user": {
+      "login": "tacplus-looper[bot]",
+      "type": "Bot"
+    },
+    "author_association": "NONE"
+  },
+  {
+    "id": 7289753097,
+    "html_url": "https://github.com/tacplus-dev/onscreen/issues/1#issuecomment-7289753097",
+    "issue_url": "https://api.github.com/repos/tacplus-dev/onscreen/issues/1",
+    "created_at": "2026-11-30T19:40:03Z",
+    "body": "The looper of onscreen starts this issue on `claude-opus-5-5`, the default model.",
+    "user": {
+      "login": "tacplus-looper[bot]",
+      "type": "Bot"
+    },
+    "author_association": "NONE"
+  },
+  {
+    "id": 7289820200,
+    "html_url": "https://github.com/tacplus-dev/onscreen/issues/1#issuecomment-7289820200",
+    "issue_url": "https://api.github.com/repos/tacplus-dev/onscreen/issues/1",
+    "created_at": "2026-11-30T19:42:40Z",
+    "body": "Looper: this issue's blocker, tacplus-dev/cloud#15, closed on 2026-11-30, so the backend work has started.\n\n**Its other half: tacplus-dev/registry#21**, registering the service `onscreen` (global, id 101-1023, public, contract https://github.com/tacplus-dev/onscreen.git). A tacplus build refuses a service no registry knows (tacplus docs/USER.md, Service Registry), so this repository cannot generate its proto until that issue lands. It is part of this issue and approved with it (looper#218).\n",
+    "user": {
+      "login": "tacplus-looper[bot]",
+      "type": "Bot"
+    },
+    "author_association": "NONE"
+  }
+]
