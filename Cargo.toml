@@ -1,0 +1,43 @@
+# The OnScreen backend (#1): the service, on the code tacplus generates from proto/
+# (target/generated-sources, not committed: tacplus.yaml), with its two crates:
+# onscreen-core, the model and its Watch feed, and onscreen-poll, the pollers and the
+# platform's credentials. target/ is excluded: the generated model is a workspace of
+# its own, which the service depends on by path, as admiral and skipper do.
+[workspace]
+resolver = "2"
+members = ["core", "poll"]
+exclude = ["target"]
+
+[package]
+name = "onscreen"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[dependencies]
+onscreen-core = { path = "core" }
+onscreen-poll = { path = "poll" }
+onscreen-model = { path = "target/generated-sources/model" }
+logger = { path = "target/generated-sources/model/chassis/logger" }
+# The generated handler traits take the verified caller (servicemanager::auth::Caller) and answer tonic::Status;
+# the Watch's handler answers a collection::WatchSource, whose streams are futures::Streams (src/service.rs).
+servicemanager = { path = "target/generated-sources/model/chassis/servicemanager" }
+collection = { path = "target/generated-sources/model/chassis/collection" }
+tonic = "0.14"
+futures = "0.3"
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"
+async-trait = "0.1"
+# The verified email claim the allowed principals are read by (src/service.rs).
+serde_json = "1"
+# reqwest as onscreen-poll names it: the pollers' clients are built here (src/main.rs).
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "rustls-tls-webpki-roots", "json"] }
+
+[dev-dependencies]
+# src/service_tests.rs drives the generated wrapper behind the generated Authorizer, with signed fixture tokens, as
+# skipper's do: the same path crates, and the base64 line the chassis uses.
+token = { path = "target/generated-sources/model/chassis/token" }
+key = { path = "target/generated-sources/model/chassis/key" }
+jwk = { path = "target/generated-sources/model/chassis/jwk" }
+grpcserver = { path = "target/generated-sources/model/chassis/grpcserver" }
+base64 = "0.21"

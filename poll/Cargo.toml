@@ -1,0 +1,28 @@
+# onscreen-poll: the pollers (#1). Each source is read whole, read-only, about once a
+# minute within its rate limits: GitHub's REST API (conditional requests, so an
+# unchanged page costs nothing of the hour's budget), GitLab's, and the cluster's
+# API server. A read that fails leaves the last good one in place and marks the
+# source stale (onscreen-core's freshness). The credentials are behind `Credential`:
+# the service hands in the platform's (the tacplus-reader App, the GitLab token from
+# Secret Manager, the pod's service account token).
+[package]
+name = "onscreen-poll"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[dependencies]
+onscreen-core = { path = "../core" }
+# reqwest as mailbox and oauth name it: rustls with the Mozilla roots compiled in,
+# because the runtime image ships no /etc/ssl/certs. The cluster's CA is added to them.
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "rustls-tls-webpki-roots", "json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["sync", "time", "macros", "rt"] }
+async-trait = "0.1"
+# The App's JWT: its signing input's digest, which KMS signs, and its encoding.
+base64 = "0.22"
+sha2 = "0.10"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full"] }

@@ -1,0 +1,24 @@
+{
+ "kind": "DeploymentList",
+ "apiVersion": "apps/v1",
+ "items": [
+  {
+   "metadata": {"name": "deploymentproxy", "namespace": "deploymentproxy"},
+   "spec": {"replicas": 1},
+   "status": {"replicas": 1, "readyReplicas": 1, "availableReplicas": 1, "updatedReplicas": 1,
+    "conditions": [
+     {"type": "Available", "status": "True", "reason": "MinimumReplicasAvailable"},
+     {"type": "Progressing", "status": "True", "reason": "NewReplicaSetAvailable"}
+    ]}
+  },
+  {
+   "metadata": {"name": "gateway", "namespace": "seatrials"},
+   "spec": {"replicas": 2},
+   "status": {"replicas": 2, "readyReplicas": 1, "availableReplicas": 1, "updatedReplicas": 2, "unavailableReplicas": 1,
+    "conditions": [
+     {"type": "Available", "status": "True", "reason": "MinimumReplicasAvailable"},
+     {"type": "Progressing", "status": "False", "reason": "ProgressDeadlineExceeded", "message": "ReplicaSet \"gateway-7c9d6f5b8\" has timed out progressing."}
+    ]}
+  }
+ ]
+}
