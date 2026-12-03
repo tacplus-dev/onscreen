@@ -1,0 +1,287 @@
+// OnScreen: the model of everything going on across tacplus-dev, and what waits on
+// what, served to the wall display (onscreen#2) by a Watch and a Get (#1;
+// tacplus-dev/roadmap:decisions/onscreen-2026-11-04.md).
+//
+// The backend polls GitHub (tacplus-dev's issues, pull requests, labels, Blocked-by
+// lines, looper comments, releases), GitLab (the looper project's and the build,
+// cloud, cluster and fleet-seatrials pipelines and jobs) and the cluster (nodes, pods,
+// deployments) about once a minute, read-only everywhere, and builds one Model
+// (core/: onscreen-core, deterministic over recorded fixtures). The model goes into
+// kernel state (OnScreenState), from which the Watch is served.
+//
+// Read only: no rpc here writes anything, and no credential the service holds can.
+
+syntax = "proto3";
+
+package onscreen;
+
+import "sys/spec.proto";
+
+// The service ID is assigned in registry.yaml (tacplus-dev/registry#21), not here.
+option (spec.service) = {name: "onscreen"};
+
+// ============================================================================
+// Config
+// ============================================================================
+
+// Config is delivered by kernel at startup and on every change. It names the
+// credentials' sources, never a secret value.
+message Config {
+  option (spec.grpc_config) = {service_name: "onscreen"};
+
+  // allowed_principals: the users who may read, by their verified email
+  // (jody@seabeam.net to start). Anyone else is refused PERMISSION_DENIED, the
+  // same for Watch and Get. Empty: nobody reads.
+  repeated string allowed_principals = 1 [
+    (spec.assert_max_size) = 64,
+    (spec.assert_element_max_size) = 254
+  ];
+
+  // How often each source is polled, within its rate limits.
+  int32 poll_interval_seconds = 2 [
+    (spec.default_int) = 60,
+    (spec.assert_ge) = 30,
+    (spec.assert_le) = 3600
+  ];
+
+  // A source whose last good read is older than this is stale (three polls).
+  int32 stale_after_seconds = 3 [
+    (spec.default_int) = 180,
+    (spec.assert_ge) = 60,
+    (spec.assert_le) = 86400
+  ];
+
+  // The GitHub organisation polled, every repository of it.
+  string github_org = 4 [(spec.default_string) = "tacplus-dev", (spec.assert_max_size) = 64];
+
+  // Jody's GitHub login: whom a needs-decision, or an issue nobody approved, waits on.
+  string jody_login = 5 [(spec.default_string) = "jodydadescott", (spec.assert_max_size) = 64];
+
+  // The GitLab projects polled, by path ("tacplus-dev/looper").
+  repeated string gitlab_projects = 6 [
+    (spec.assert_max_size) = 64,
+    (spec.assert_element_max_size) = 255
+  ];
+
+  // The GitLab project whose `looper-<repo>-manager` jobs land each repository's work.
+  string looper_project = 7 [(spec.default_string) = "tacplus-dev/looper", (spec.assert_max_size) = 255];
+
+  // The namespaces whose pods and deployments are read, through the read-only Role.
+  repeated string cluster_namespaces = 8 [
+    (spec.assert_max_size) = 64,
+    (spec.assert_element_max_size) = 63
+  ];
+
+  // The credentials (names, never secret values). The service's kernel-signed
+  // external token is exchanged through GCP workload identity federation for one
+  // service account's, which signs the tacplus-reader GitHub App's JWT with Cloud
+  // KMS and reads the GitLab read-only token from Secret Manager.
+  //
+  // wif_provider: "projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>".
+  string wif_provider = 9 [(spec.assert_max_size) = 256];
+  // wif_audience: empty for the provider's own, "//iam.googleapis.com/" + wif_provider.
+  string wif_audience = 10 [(spec.assert_max_size) = 256];
+  string service_account = 11 [(spec.assert_max_size) = 256];
+  // github_app_key: "projects/<p>/locations/<l>/keyRings/<r>/cryptoKeys/<k>/cryptoKeyVersions/<v>".
+  string github_app_key = 12 [(spec.assert_max_size) = 256];
+  int64 github_app_id = 13 [(spec.assert_ge) = 0];
+  int64 github_installation_id = 14 [(spec.assert_ge) = 0];
+  // gitlab_token_secret: "projects/<p>/secrets/<s>/versions/<v>", by version.
+  string gitlab_token_secret = 15 [(spec.assert_max_size) = 256];
+}
+
+// ============================================================================
+// State
+// ============================================================================
+
+// OnScreenState is this service's state root in kernel: the model the last poll
+// built. Its boundary holds operational data about tacplus-dev, no user's data.
+message OnScreenState {
+  option (spec.service_state) = {label: ["kernel"]};
+
+  Model model = 1;
+}
+
+// ============================================================================
+// The model
+// ============================================================================
+
+enum Source {
+  SOURCE_UNSPECIFIED = 0;
+  SOURCE_GITHUB = 1;
+  SOURCE_GITLAB = 2;
+  SOURCE_CLUSTER = 3;
+}
+
+enum Kind {
+  KIND_UNSPECIFIED = 0;
+  KIND_ISSUE = 1;
+  KIND_PULL_REQUEST = 2;
+  KIND_PIPELINE = 3;
+  KIND_JOB = 4;
+  KIND_DEPLOYMENT = 5;
+  KIND_RELEASE = 6;
+  KIND_NODE = 7;
+  // Whom a needs-decision waits on (Jody).
+  KIND_PERSON = 8;
+}
+
+enum State {
+  STATE_UNSPECIFIED = 0;
+  STATE_WAITING_ON_JODY = 1;
+  STATE_NEEDS_DECISION = 2;
+  STATE_APPROVED = 3;
+  STATE_IN_PROGRESS = 4;
+  STATE_PENDING = 5;
+  STATE_RUNNING = 6;
+  STATE_STUCK = 7;
+  STATE_CLOSED = 8;
+  STATE_RELEASED = 9;
+}
+
+enum EdgeKind {
+  EDGE_KIND_UNSPECIFIED = 0;
+  // A `Blocked-by:` line naming an open issue or pull request.
+  EDGE_KIND_BLOCKED_BY = 1;
+  // A needs-decision, or an issue nobody approved yet, waiting on Jody.
+  EDGE_KIND_WAITING_ON_JODY = 2;
+  // A job whose pod no node can take yet.
+  EDGE_KIND_WAITING_FOR_NODE = 3;
+  // A job waiting for a runner slot, behind the jobs that hold or are ahead of it.
+  EDGE_KIND_WAITING_FOR_SLOT = 4;
+  // A land (`looper:landing`) waiting for its repository's manager job.
+  EDGE_KIND_WAITING_FOR_MANAGER = 5;
+  // A backport waiting for its fix on main.
+  EDGE_KIND_WAITING_FOR_FIX = 6;
+}
+
+// Item is one thing on screen.
+message Item {
+  // Stable and unique: "github:tacplus-dev/tacplus#950",
+  // "github:tacplus-dev/tacplus@v2.6.17", "gitlab:tacplus-dev/looper/jobs/<id>",
+  // "gitlab:<project>/pipelines/<id>", "cluster:node/<name>",
+  // "cluster:deployment/<namespace>/<name>", "person:<login>".
+  string id = 1 [(spec.assert_max_size) = 512];
+  Kind kind = 2;
+  State state = 3;
+  Source source = 4;
+  string title = 5 [(spec.assert_max_size) = 1024];
+  // Every item has its URL: a second click opens it.
+  string url = 6 [(spec.assert_max_size) = 2048];
+  // "<owner>/<repo>", the GitLab project's path, or the namespace.
+  string scope = 7 [(spec.assert_max_size) = 255];
+  repeated string labels = 8 [(spec.assert_max_size) = 64, (spec.assert_element_max_size) = 128];
+  // The source's own word for it ("open", "pending", "failed", "Ready").
+  string status = 9 [(spec.assert_max_size) = 64];
+  string updated_at = 10 [(spec.assert_max_size) = 64];
+  // One line for the drill-down: the latest looper comment, why it is stuck.
+  string note = 11 [(spec.assert_max_size) = 1024];
+}
+
+// Edge is one wait: `from` waits on `to`.
+message Edge {
+  string from = 1 [(spec.assert_max_size) = 512];
+  EdgeKind kind = 2;
+  // The item waited on; empty when it is no item (no node has room, no manager job yet).
+  string to = 3 [(spec.assert_max_size) = 512];
+  string reason = 4 [(spec.assert_max_size) = 1024];
+}
+
+// Freshness is one source's: a source that fails shows as stale, with its error,
+// and keeps its last good read on screen; it is never silently empty.
+message Freshness {
+  Source source = 1;
+  // Unix seconds of the last poll that read the source whole; 0 if none has.
+  int64 last_success = 2;
+  int64 last_attempt = 3;
+  // Why the last poll failed; empty when it did not.
+  string error = 4 [(spec.assert_max_size) = 1024];
+  bool stale = 5;
+}
+
+// Model is the whole of it, as one poll built it.
+message Model {
+  // Unix seconds the poll built it at.
+  int64 generated_at = 1;
+  repeated Item items = 2 [(spec.assert_max_size) = 20000];
+  repeated Edge edges = 3 [(spec.assert_max_size) = 50000];
+  // One per source, always all three.
+  repeated Freshness freshness = 4 [(spec.assert_max_size) = 3];
+}
+
+// ============================================================================
+// The surface: the wall display reads, through the gateway, signed in.
+// ============================================================================
+
+service OnScreen {
+  option (spec.service_c2s) = {auth_entitled_users: true};
+
+  // Watch: the whole model, a snapshot first, then each change, as tacplus's
+  // WATCH collection (docs/API.md, WATCH Contract): the generated wrapper frames
+  // the envelope and keeps the replay ring. Every poll sends a delta, even one
+  // that changes nothing, so generated_at moves while the backend is alive; and
+  // so does a heartbeat every ten seconds between polls, which also marks stale
+  // a source whose last good read has aged past stale_after_seconds (and keeps
+  // the stream inside its idle timeout).
+  rpc Watch(WatchRequest) returns (stream WatchEvent) {
+    option (spec.rpc) = {principal: RPC_PRINCIPAL_USER, exposure: RPC_EXPOSURE_EXTERNAL, flags: [RPC_FLAG_AUTH_ANY_USER]};
+    option (spec.method_collection) = {mode: COLLECTION_MODE_WATCH, order_by: ["generated_at"]};
+  }
+
+  // Get: one item, with its chain of waits, for drill-down.
+  rpc Get(GetRequest) returns (GetResponse) {
+    option (spec.rpc) = {principal: RPC_PRINCIPAL_USER, exposure: RPC_EXPOSURE_EXTERNAL, flags: [RPC_FLAG_AUTH_ANY_USER]};
+  }
+}
+
+message WatchRequest {
+  // 0: the snapshot, then every change after it. The revision a watch last
+  // received (its snapshot_done or a delta's): the changes after it, when this
+  // instance can still give them all; otherwise OUT_OF_RANGE, and the client
+  // watches again from 0 for a new snapshot.
+  int64 from_revision = 1;
+}
+
+// WatchEvent: the snapshot (the whole model, one snapshot_item), snapshot_done
+// with the snapshot's revision, then one delta per change.
+message WatchEvent {
+  oneof event {
+    Model snapshot_item = 1;
+    int64 snapshot_done = 2;
+    Changes delta = 3;
+  }
+}
+
+// Changes is the difference from the revision before, applied in order:
+// removed items, upserted items, unlinked edges, linked edges, then freshness.
+message Changes {
+  // One more than the revision before.
+  int64 revision = 1;
+  int64 generated_at = 2;
+  repeated string removed = 3 [(spec.assert_max_size) = 20000, (spec.assert_element_max_size) = 512];
+  repeated Item upserted = 4 [(spec.assert_max_size) = 20000];
+  repeated Edge unlinked = 5 [(spec.assert_max_size) = 50000];
+  repeated Edge linked = 6 [(spec.assert_max_size) = 50000];
+  repeated Freshness freshness = 7 [(spec.assert_max_size) = 3];
+}
+
+message GetRequest {
+  string id = 1 [(spec.assert_required) = true, (spec.assert_max_size) = 512];
+}
+
+// Link is one step of an item's chain of waits.
+message Link {
+  // 1 for what the item waits on directly, 2 for what that waits on, ...
+  uint32 depth = 1;
+  Edge edge = 2;
+  // The item waited on, when it is one the model holds.
+  Item to = 3;
+}
+
+message GetResponse {
+  Item item = 1;
+  // Depth first; each edge once, so a cycle ends.
+  repeated Link chain = 2 [(spec.assert_max_size) = 50000];
+  int64 generated_at = 3;
+  repeated Freshness freshness = 4 [(spec.assert_max_size) = 3];
+}

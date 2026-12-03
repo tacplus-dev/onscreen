@@ -1,0 +1,30 @@
+[
+  {
+    "number": 997,
+    "title": "[release/2.6] Rust enum tests: from_str_invalid asserts a name FromStr refuses (#830)",
+    "state": "open",
+    "draft": false,
+    "html_url": "https://github.com/tacplus-dev/tacplus/pull/997",
+    "head": {
+      "ref": "backport/830-release-2.6"
+    },
+    "base": {
+      "ref": "release/2.6"
+    },
+    "merged_at": null
+  },
+  {
+    "number": 1034,
+    "title": "[release/2.7] Relock: the build image to the line's newest build (#1033)",
+    "state": "open",
+    "draft": false,
+    "html_url": "https://github.com/tacplus-dev/tacplus/pull/1034",
+    "head": {
+      "ref": "backport/1033-release-2.7"
+    },
+    "base": {
+      "ref": "release/2.7"
+    },
+    "merged_at": null
+  }
+]

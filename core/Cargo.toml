@@ -1,0 +1,19 @@
+# onscreen-core: the OnScreen model (items, states, what waits on what) built from
+# what the pollers read, and the Watch feed over it (#1). Pure: no network, no clock
+# and no generated code, so recorded fixtures of GitHub, GitLab and Kubernetes give
+# the same model every time. The service crate polls, keeps the model in kernel
+# state and serves it through the generated Watch and Get.
+[package]
+name = "onscreen-core"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+# The Watch feed's fan-out (broadcast) and its snapshot lock: sync only, no runtime.
+tokio = { version = "1", features = ["sync"] }
+
+[dev-dependencies]
+# The tests read the recorded fixtures and compare models as JSON.
+serde_json = "1"

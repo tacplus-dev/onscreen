@@ -1,7 +1,9 @@
 # The gate map of tacplus-dev/onscreen (#4; looper#48, looper#71): the gates a land runs and the build pipeline runs
-# in build.lock's image, without Docker. One set: every land runs it. Its run is a shell command at the root of the
-# checkout, with LOOPER_GATES_BASE the main the land is rebased on: the planning files check and its tests, and the pin
-# and its check's tests.
+# in the build image tacplus.lock pins (#1; build.lock's before), without Docker. One set: every land runs it. Its run
+# is a shell command at the root of the checkout, with LOOPER_GATES_BASE the main the land is rebased on: the planning
+# files check and its tests, the pin and its check's tests, and the backend (#1): its code generated from proto/ by the
+# pinned tacplus (checks/generate.sh), then the service and its crates (the model and the pollers, on the recorded
+# fixtures) built and tested.
 full:
-  run: checks/planning-files.test.sh && checks/build-lock.test.sh && checks/build-lock-cases.test.sh && checks/planning-files-check "${LOOPER_GATES_BASE:-}"
-  minutes: 2
+  run: checks/planning-files.test.sh && checks/build-lock.test.sh && checks/build-lock-cases.test.sh && checks/planning-files-check "${LOOPER_GATES_BASE:-}" && checks/generate.sh && cargo test --locked --workspace
+  minutes: 15

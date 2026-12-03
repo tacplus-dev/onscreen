@@ -11,7 +11,16 @@ Two parts, one tacplus project (`tacplus-dev/roadmap:decisions/onscreen-2026-11-
 - **The Mac app**, SwiftUI on the generated tacplus Swift client. It talks to the backend only, through the gateway,
   signed in with OIDC.
 
-Nothing is built yet: see ROADMAP.md.
+**The backend (#1)** is built, not deployed yet (see STATE.md and ROADMAP.md):
 
-**Builds:** `build.lock` pins the build image by digest, and `gates.yaml` names the gates the build pipeline runs in it
-(the planning files and the pin, `checks/`); a land runs them as a build job.
+- `proto/services/onscreen.proto`, the contract: the model (items with their state and URL, the edges of what waits on
+  what, each source's freshness), the Watch (tacplus's WATCH collection: the snapshot, then the changes) and Get (one
+  item and its chain of waits), for the allowed principals only;
+- `core/` (onscreen-core): the model, deterministic over recorded fixtures of GitHub, GitLab and Kubernetes;
+- `poll/` (onscreen-poll): the read-only pollers and the platform's credentials;
+- `src/`: the service on the code tacplus generates (`target/generated-sources`, never committed): each poll's model goes
+  into kernel state, and the Watch and Get serve it from there.
+
+**Builds:** `tacplus.lock` pins the tacplus release and its build image by digest, and `gates.yaml` names the gates the
+build pipeline runs in it: the planning files and the pin (`checks/`), the code generated from `proto/`
+(`checks/generate.sh`) and `cargo test --locked --workspace`; a land runs them as a build job.
